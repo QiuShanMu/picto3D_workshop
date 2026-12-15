@@ -47,31 +47,34 @@ def create_app(
         if start_index not in {f"{n:02d}" for n in range(1, 11)}:
             start_index = "01"
         return render_template(
-            "capture.html", page="capture", batch=batch, sku=sku, start_index=start_index,
+            "capture.html", page="capture", batch=request.args.get("batch") or batch,
+            sku=sku, start_index=start_index,
         )
 
     @app.route("/generate")
     def generate_page():
-        return render_template("generate.html", page="generate", batch=batch)
+        return render_template("generate.html", page="generate", batch=request.args.get("batch") or batch)
 
     @app.route("/validate")
     def validate_page():
         sku = request.args.get("sku", "")
-        return render_template("validate.html", page="validate", batch=batch, sku=sku)
+        return render_template("validate.html", page="validate", batch=request.args.get("batch") or batch, sku=sku)
 
     @app.route("/archive")
     def archive_page():
-        return render_template("archive.html", page="archive", batch=batch)
+        return render_template("archive.html", page="archive", batch=request.args.get("batch") or batch)
 
     @app.route("/viewer3d")
     def viewer3d_page():
         sku = request.args.get("sku", "APP-0821-001")
-        return render_template("viewer3d.html", page="viewer3d", batch=batch, sku=sku)
+        return render_template("viewer3d.html", page="viewer3d", batch=request.args.get("batch") or batch, sku=sku)
 
     @app.route("/sku/<sku_id>")
     def sku_detail_page(sku_id: str):
         # independent SKU detail: image-browser around captured views + stage state
-        return render_template("skudetail.html", page="board", batch=batch, sku=sku_id)
+        # 看板链接会带 ?batch=，这里优先用它，否则回落到启动默认批次。
+        return render_template("skudetail.html", page="board",
+                               batch=request.args.get("batch") or batch, sku=sku_id)
 
     # ---- read APIs ----
     @app.route("/api/batch/<batch_id>")
@@ -182,6 +185,16 @@ def create_app(
             payload.get("sku", ""),
             payload.get("batch", batch),
             payload.get("index", ""),
+        )
+        return jsonify(result), 200 if result.get("ok") else 400
+
+    @app.route("/sku/profile", methods=["POST"])
+    def sku_profile_save():
+        payload = request.get_json(silent=True) or {}
+        result = actions.save_sku_profile(
+            payload.get("sku", ""), payload.get("batch", batch),
+            payload.get("name", ""), payload.get("spec", ""),
+            payload.get("spec_unit", ""),
         )
         return jsonify(result), 200 if result.get("ok") else 400
 

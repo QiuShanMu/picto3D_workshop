@@ -40,8 +40,8 @@
     <div class="toolbar" style="margin:0" id="ddActions"></div>
   </div>
 
-  <div class="box" id="genBar" style="margin-bottom:14px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
-    <div class="field" style="flex:1;min-width:220px">
+  <div class="box" id="genBar" style="margin-bottom:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-items:end">
+    <div class="field" style="grid-column:1/-1;margin-bottom:0">
       <label>目标尺寸 size_mm（长,宽,高）</label>
       <div style="display:flex;gap:8px;align-items:center">
         <input id="sizeMm" placeholder="如 120,80,40" value="" style="flex:1">
@@ -49,11 +49,38 @@
       </div>
       <div id="sizeSaveHint" class="hint" style="margin-top:4px">修正后点保存，写入本 SKU 的 meta.json，供校验使用。</div>
     </div>
-    <div class="field" style="flex:1;min-width:160px">
-      <label>生成状态</label>
-      <div id="genStatus" class="chip" style="font-size:.8rem">—</div>
+
+    <div class="field" style="margin-bottom:0">
+      <label>名称</label>
+      <input id="skuName" placeholder="如 保温杯" value="" style="width:100%;height:38px;box-sizing:border-box">
     </div>
-    <div class="field" style="min-width:0">
+
+    <div class="field" style="margin-bottom:0">
+      <label>规格</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="skuSpec" type="number" step="any" min="0" placeholder="如 500" value="" style="flex:1;height:38px;box-sizing:border-box">
+        <select id="skuSpecUnit" style="width:96px;height:38px;box-sizing:border-box">
+          <option value="">单位</option>
+          <option value="g">g</option>
+          <option value="kg">kg</option>
+          <option value="ml">ml</option>
+          <option value="L">L</option>
+          <option value="个">个</option>
+          <option value="包">包</option>
+          <option value="瓶">瓶</option>
+          <option value="盒">盒</option>
+          <option value="件">件</option>
+        </select>
+        <button class="btn btn-soft" id="saveProfile" type="button">保存信息</button>
+      </div>
+      <div id="profileSaveHint" class="hint" style="margin-top:4px;display:none"></div>
+    </div>
+
+    <div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;font-size:.74rem;color:var(--m)">
+        <span>生成状态</span>
+        <div id="genStatus" class="chip" style="font-size:.8rem">—</div>
+      </div>
       <button class="btn" id="submitGen" disabled>⚙️ 提交生成</button>
     </div>
   </div>
@@ -163,6 +190,9 @@ function render(d){
     const mm=Array.isArray(d.size_mm)?d.size_mm.join(','):String(d.size_mm);
     if(mm){ $('sizeMm').value=mm; sizeFilled=true; }
   }
+  $('skuName').value = d.name || '';
+  $('skuSpec').value = d.spec || '';
+  $('skuSpecUnit').value = d.spec_unit || '';
 
   // generate bar state
   const genBtn=$('submitGen'); const genSt=$('genStatus');
@@ -233,6 +263,31 @@ async function saveSize(){
   }
   btn.disabled=false; btn.textContent='保存尺寸';
 }
+async function saveProfile(){
+  const name=$('skuName').value.trim();
+  const spec=$('skuSpec').value.trim();
+  const unit=$('skuSpecUnit').value;
+  const btn=$('saveProfile'); const hint=$('profileSaveHint');
+  btn.disabled=true; btn.textContent='保存中…';
+  try{
+    const r=await fetch('/sku/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({batch,sku,name,spec,spec_unit:unit})});
+    const j=await r.json();
+    if(j.ok){
+      hint.textContent=j.message||'已保存';
+      hint.style.color='var(--ok)';
+      hint.style.display='block';
+    }else{
+      hint.textContent=j.error||j.message||'保存失败';
+      hint.style.color='var(--err)';
+      hint.style.display='block';
+    }
+  }catch(e){
+    hint.textContent='保存失败:'+e;
+    hint.style.color='var(--err)';
+    hint.style.display='block';
+  }
+  btn.disabled=false; btn.textContent='保存信息';
+}
 async function deleteSelectedFrame(){
   if(!selected) return;
   const index=selected;
@@ -297,6 +352,7 @@ function load(){
 $('lnkBack').href=`/?batch=${batch}`;
 $('deleteSelected').onclick=deleteSelectedFrame;
 $('saveSize').onclick=saveSize;
+$('saveProfile').onclick=saveProfile;
 $('submitGen').onclick=submitGenerate;
 load();
 </script>

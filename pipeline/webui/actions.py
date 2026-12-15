@@ -126,6 +126,31 @@ def save_size_mm(sku_id: str, batch_id: str, size_mm,
     return {"ok": True, "size_mm": stored, "message": f"已保存 {text}"}
 
 
+def save_sku_profile(sku_id: str, batch_id: str, name: str = "", spec: str = "",
+                     spec_unit: str = "", *, work_root: Path | None = None) -> dict:
+    """Persist human-readable product name / spec onto ``work/<batch>/<sku>/meta.json``.
+
+    ``name`` is free text, ``spec`` is the numeric quantity, ``spec_unit`` is one
+    of the commodity units (g / kg / ml / L / 个 / 包 / ...).
+    """
+    if not sku_id or not batch_id:
+        return {"ok": False, "error": "缺少 sku / batch"}
+    work_root = work_root or Path(DEFAULT_WORK_ROOT)
+    meta = _load_sku_meta(work_root, batch_id, sku_id)
+    meta["name"] = (name or "").strip()
+    meta["spec"] = (spec or "").strip()
+    meta["spec_unit"] = (spec_unit or "").strip()
+    _save_sku_meta(work_root, batch_id, sku_id, meta)
+    spec_text = f"{meta['spec']}{meta['spec_unit']}".strip() or "—"
+    return {
+        "ok": True,
+        "name": meta["name"],
+        "spec": meta["spec"],
+        "spec_unit": meta["spec_unit"],
+        "message": f"已保存名称「{meta['name'] or '—'}」规格「{spec_text}」",
+    }
+
+
 def _safe_segment(value: str) -> bool:
     return bool(
         value
