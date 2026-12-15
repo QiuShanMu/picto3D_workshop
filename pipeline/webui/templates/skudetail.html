@@ -61,15 +61,58 @@
         <input id="skuSpec" type="number" step="any" min="0" placeholder="如 500" value="" style="flex:1;height:38px;box-sizing:border-box">
         <select id="skuSpecUnit" style="width:96px;height:38px;box-sizing:border-box">
           <option value="">单位</option>
-          <option value="g">g</option>
-          <option value="kg">kg</option>
-          <option value="ml">ml</option>
-          <option value="L">L</option>
-          <option value="个">个</option>
-          <option value="包">包</option>
-          <option value="瓶">瓶</option>
-          <option value="盒">盒</option>
-          <option value="件">件</option>
+          <optgroup label="重量">
+            <option value="mg">mg</option>
+            <option value="g">g</option>
+            <option value="kg">kg</option>
+            <option value="斤">斤</option>
+            <option value="两">两</option>
+            <option value="oz">oz</option>
+            <option value="lb">lb</option>
+          </optgroup>
+          <optgroup label="容量">
+            <option value="ml">ml</option>
+            <option value="cl">cl</option>
+            <option value="L">L</option>
+            <option value="gal">gal</option>
+          </optgroup>
+          <optgroup label="尺寸">
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+            <option value="m">m</option>
+            <option value="inch">inch</option>
+          </optgroup>
+          <optgroup label="计数">
+            <option value="个">个</option>
+            <option value="只">只</option>
+            <option value="支">支</option>
+            <option value="条">条</option>
+            <option value="片">片</option>
+            <option value="粒">粒</option>
+            <option value="颗">颗</option>
+            <option value="枚">枚</option>
+            <option value="袋">袋</option>
+            <option value="包">包</option>
+            <option value="盒">盒</option>
+            <option value="瓶">瓶</option>
+            <option value="罐">罐</option>
+            <option value="桶">桶</option>
+            <option value="箱">箱</option>
+            <option value="件">件</option>
+            <option value="套">套</option>
+            <option value="组">组</option>
+            <option value="对">对</option>
+            <option value="双">双</option>
+            <option value="打">打</option>
+            <option value="卷">卷</option>
+            <option value="张">张</option>
+            <option value="台">台</option>
+            <option value="部">部</option>
+            <option value="份">份</option>
+            <option value="管">管</option>
+            <option value="块">块</option>
+            <option value="根">根</option>
+          </optgroup>
         </select>
         <button class="btn btn-soft" id="saveProfile" type="button">保存信息</button>
       </div>
