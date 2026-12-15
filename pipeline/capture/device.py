@@ -17,17 +17,25 @@ from pipeline.capture.device_android import AndroidUsbDevice
 VALID_KINDS = ("d435i", "android_usb")
 
 
-def make_capture_device(kind: str, *, device_id: str | None = None, **opts) -> CaptureDevice:
+def make_capture_device(
+    kind: str,
+    *,
+    device_id: str | None = None,
+    serial: str | None = None,
+    **opts,
+) -> CaptureDevice:
     """Build a `CaptureDevice` for `kind`.
 
     Args:
         kind: 'd435i' | 'android_usb'.
         device_id: natural key — for d435i that's a RealSense serial; for
             android_usb it's the ADB device serial (optional).
+        serial: alias of device_id used by webapp/run callers.
         **opts: forwarded to the concrete device constructor (camera_id,
             resolution, base_url, enable_depth, color_controls, ...).
     """
     kind = (kind or "d435i").strip().lower()
+    device_id = device_id if device_id is not None else serial
     if kind == "d435i":
         return D435iDevice(serial=device_id, **opts)
     if kind == "android_usb":

@@ -31,7 +31,7 @@
   <div class="capwrap">
     <div class="preview">
       <img id="live" src="/stream" alt="实时预览">
-      <span class="badge">D435I · <span id="serial">…</span> · <span id="res">…</span></span>
+      <span class="badge"><span id="camKind">相机</span> · <span id="serial">…</span> · <span id="res">…</span></span>
       <button class="rot" id="rotBtn" title="旋转画面（90° 粒度）" type="button">↻ <span id="rotDeg">0°</span></button>
       <div class="gate">
         <span>清晰度<b id="gSharp">–</b></span>
@@ -239,10 +239,26 @@ function setExposureSupported(supported){
     updateExposureDisabled();
   }
 }
+function camKindLabel(kind){
+  if(kind==='android_usb') return '手机';
+  if(kind==='d435i') return 'D435I';
+  return kind || '相机';
+}
 function renderCameraStatus(data){
   const q=data.quality||{};
   const controls=data.controls||{};
-  const supported=data.supports_exposure_control!==false;
+  const supported=!!data.supports_exposure_control;
+  if($('camKind')) $('camKind').textContent=camKindLabel(data.kind);
+  if(data.serial) $('serial').textContent=data.serial;
+  if(data.color) $('res').textContent=data.color;
+  if(data.connected){
+    const st=$('status');
+    if(st && st.textContent.startsWith('相机未连接')) setStatus('选好档位后点击采集','');
+  }else if(data.error){
+    $('serial').textContent=data.serial||'—';
+    $('res').textContent=data.color||'未连接';
+    setStatus('相机未连接：'+data.error,'err');
+  }
   setExposureSupported(supported);
   if(!supported){
     $('exposureActual').textContent='设备不支持曝光控制，可手动调整布光或用下方亮度提醒';
@@ -586,7 +602,12 @@ if($('sku').value.trim()){
 } else {
   $('sku').focus();                 // 未锁定：聚焦 SKU 框，扫码枪数字直接进此框
 }
-fetch('/info').then(r=>r.json()).then(d=>{$('serial').textContent=d.serial;$('res').textContent=d.color;}).catch(()=>setStatus('相机未连接（请看板左下角状态）','err'));
+fetch('/info').then(r=>r.json()).then(d=>{
+  $('camKind').textContent=camKindLabel(d.kind);
+  $('serial').textContent=d.serial||'—';
+  $('res').textContent=d.color||(d.error||'未连接');
+  if(!(d.connected||(d.serial&&d.color))) setStatus('相机未连接：'+(d.error||'请看左下角状态'),'err');
+}).catch(()=>setStatus('相机未连接（请看板左下角状态）','err'));
 loadBatchSkus();
 </script>
 {% endblock %}

@@ -227,7 +227,14 @@ def create_app(
 
         @app.route("/info")
         def info():
-            return jsonify({"serial": worker.serial, "color": worker.color})
+            st = worker.status()
+            return jsonify({
+                "serial": st["serial"],
+                "color": st["color"],
+                "kind": st.get("kind", ""),
+                "connected": st.get("connected", False),
+                "error": st.get("error", ""),
+            })
 
         @app.route("/camera/status")
         def camera_status():

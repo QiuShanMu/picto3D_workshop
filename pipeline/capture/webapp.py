@@ -211,6 +211,7 @@ class CameraWorker:
         self._frame_count = 0
         self._device = None
         self.capabilities: DeviceCapabilities | None = None
+        self.last_error = ""
 
     def start(self) -> None:
         self._thread = threading.Thread(target=self._run, daemon=True)
@@ -249,9 +250,25 @@ class CameraWorker:
         return self._control_result or {"ok": False, "error": "曝光参数设置超时"}
 
     def status(self) -> dict:
+        kind = (
+            self.capabilities.kind if self.capabilities is not None
+            else (self.opts.camera_kind or "")
+        )
+        connected = bool(self.serial and self.latest_jpeg is not None)
+        if connected:
+            error = ""
+        elif self.last_error:
+            error = self.last_error
+        elif self.serial:
+            error = "相机已打开，等待出画"
+        else:
+            error = "相机未连接"
         return {
             "serial": self.serial,
             "color": self.color,
+            "kind": kind,
+            "connected": connected,
+            "error": error,
             "ev": self._ev,
             "controls": dict(self.camera_controls),
             "quality": dict(self.latest_quality),
@@ -380,6 +397,23 @@ class CameraWorker:
         }
 
     def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self._run_session()
+            except Exception as exc:
+                self.last_error = str(exc)
+                self.serial = ""
+                self.color = ""
+                self.latest_jpeg = None
+                self.capabilities = None
+                self._device = None
+                print(f"[camera] {self.opts.camera_kind} 打开/拉流失败，2s 后重试: {exc}", flush=True)
+            for _ in range(20):
+                if self._stop.is_set():
+                    return
+                time.sleep(0.1)
+
+    def _run_session(self) -> None:
         opts = self.opts
         ctrl = ColorControls(white_balance=opts.wb, exposure=opts.exposure, gain=opts.gain)
         dev_kwargs = {}
@@ -390,9 +424,10 @@ class CameraWorker:
                                  **dev_kwargs) as dev:
             self._device = dev
             self.capabilities = dev.capabilities
-            info = dev.open()
+            info = getattr(dev, "_info", None) or dev.open()
             self.serial = info.serial
             self.color = info.color
+            self.last_error = ""
             if dev.capabilities.supports_exposure_control:
                 self.camera_controls = dev.exposure_controls() or {}
                 self._base_exposure = max(1.0, float(self.camera_controls.get("exposure") or 1.0))

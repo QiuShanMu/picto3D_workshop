@@ -47,7 +47,15 @@ function goWithBatch(path){const b=currentBatch();window.location.href=`${path}$
 $('refreshBtn').onclick=()=>window.location.reload();
 batchInput.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=batchInput.value.trim()||'0812';window.location.href=`${location.pathname}?batch=${b}`;}});
 function setCam(txt,ok){const el=$('camTxt');if(el)el.textContent=txt;const d=$('camStatus');if(d)d.className='st '+(ok?'cam-on':'cam-off');}
-fetch('/info').then(r=>r.json()).then(d=>setCam(`${d.serial} · ${d.color}`,true)).catch(()=>setCam('未连接相机',false));
+function refreshCam(){
+  fetch('/info').then(r=>{if(!r.ok)throw new Error('no camera');return r.json();}).then(d=>{
+    const ok=!!(d.connected || (d.serial && d.color));
+    if(ok) setCam(`${d.kind||'相机'} · ${d.serial} · ${d.color}`, true);
+    else setCam(d.error || '未连接相机', false);
+  }).catch(()=>setCam('未连接相机',false));
+}
+refreshCam();
+setInterval(refreshCam, 2000);
 </script>
 {% block scripts %}{% endblock %}
 </body>
